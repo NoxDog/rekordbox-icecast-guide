@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streaming Rekordbox DJ Sets with Icecast</title>
+<meta name="description" content="Step-by-step guide to streaming Rekordbox DJ sets from a Windows PC with VB-CABLE, BUTT and Icecast.">
+<style>
+:root{--bg:#faf9f6;--surface:#ffffff;--ink:#1c1b19;--muted:#66635c;--rule:#e2dfd7;--tint:#f1efe9;--accent:#1f6fd6;--accent-soft:rgba(31,111,214,.12);--code:#efece5}
+@media (prefers-color-scheme:dark){:root{--bg:#171614;--surface:#1f1e1b;--ink:#ecebe6;--muted:#a3a097;--rule:#34322d;--tint:#24231f;--accent:#6aa7f5;--accent-soft:rgba(106,167,245,.16);--code:#2a2925}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:780px;margin:0 auto;padding:48px 20px 96px}
+h1{font-size:2.1rem;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px}
+.byline{color:var(--muted);margin:0 0 28px;font-size:.95rem}
+h2{font-size:1.45rem;line-height:1.25;letter-spacing:-.01em;margin:56px 0 12px;padding-top:20px;border-top:1px solid var(--rule);scroll-margin-top:12px}
+h3{font-size:1.12rem;margin:32px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--accent);text-underline-offset:2px}
+ol,ul{padding-left:1.4em;margin:0 0 16px}
+li{margin:0 0 8px}
+code{font:0.88em/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;background:var(--code);padding:.12em .36em;border-radius:5px;overflow-wrap:anywhere}
+nav{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:16px 20px;margin:0 0 8px}
+nav strong{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+nav ol{margin:0;columns:2;column-gap:32px}
+nav li{margin:0 0 4px;break-inside:avoid}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+.table-wrap{overflow-x:auto;margin:8px 0 20px;border:1px solid var(--rule);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.94rem;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--rule)}
+th{background:var(--tint);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:first-child{min-width:9.5em}
+.diagram{margin:20px 0;padding:8px;background:var(--surface);border:1px solid var(--rule);border-radius:12px;overflow-x:auto}
+.diagram svg{display:block;width:100%;min-width:600px;height:auto;font-family:inherit;font-size:13px}
+.diagram figcaption{color:var(--muted);font-size:.85rem;padding:4px 8px 6px}
+svg .title{font-size:15px;font-weight:600;fill:var(--ink)}
+svg .name{font-weight:600;fill:var(--ink)}
+svg .quiet{font-size:11.5px;fill:var(--muted)}
+svg .zone{fill:var(--tint);stroke:var(--rule)}
+svg .box{fill:var(--surface);stroke:var(--muted);stroke-width:1.25}
+svg .box.main{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+svg .lines path{fill:none;stroke:var(--muted);stroke-width:1.25}
+svg .head{fill:var(--muted)}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--rule);color:var(--muted);font-size:.88rem}
+@media (max-width:560px){body{font-size:16px}main{padding:28px 16px 72px}h1{font-size:1.7rem}nav ol{columns:1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Streaming Rekordbox DJ Sets with Icecast: Setup Guide</h1>
+<p class="byline">October 5, 2026 · Figment</p>
+<nav aria-label="Contents"><strong>Contents</strong><ol><li><a href="#what-you-are-building">What you are building</a></li><li><a href="#what-you-need">What you need</a></li><li><a href="#install-and-configure-icecast">Install and configure Icecast</a></li><li><a href="#get-rekordbox-audio-into-the-stream">Get Rekordbox audio into the stream</a></li><li><a href="#go-live-and-share-the-listener-link">Go live and share the listener link</a></li><li><a href="#plan-the-first-set">Plan the first set</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<h2 id="what-you-are-building">What you are building</h2>
+<p>This guide sets up a personal internet radio stream: you mix in Rekordbox on a Windows PC and anyone with your link hears it live. It is modelled on Figment's working Icecast server, adapted for Rekordbox.</p>
+<figure class="diagram">
+<svg viewBox="0 0 760 204" role="img" aria-label="Rekordbox reaches listeners through a virtual cable, an encoder and Icecast">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="title" x="24" y="34">Rekordbox reaches listeners through a virtual cable, an encoder and Icecast</text>
+<rect class="zone" x="24" y="56" width="570" height="124" rx="8"/>
+<text class="quiet" x="40" y="77">On your PC</text>
+<g class="lines"><path d="M158 116H180" marker-end="url(#arrow)"/><path d="M298 116H320" marker-end="url(#arrow)"/><path d="M438 116H460" marker-end="url(#arrow)"/><path d="M578 116H622" marker-end="url(#arrow)"/></g>
+<rect class="box" x="40" y="88" width="118" height="56" rx="8"/><text class="name" x="99.0" y="112" text-anchor="middle">Rekordbox</text><text class="quiet" x="99.0" y="128" text-anchor="middle">DJ software</text>
+<text class="quiet" x="99" y="164" text-anchor="middle">out: CABLE Input</text>
+<rect class="box" x="180" y="88" width="118" height="56" rx="8"/><text class="name" x="239.0" y="112" text-anchor="middle">VB-CABLE</text><text class="quiet" x="239.0" y="128" text-anchor="middle">virtual cable</text>
+<rect class="box" x="320" y="88" width="118" height="56" rx="8"/><text class="name" x="379.0" y="112" text-anchor="middle">BUTT</text><text class="quiet" x="379.0" y="128" text-anchor="middle">MP3 encoder</text>
+<text class="quiet" x="379" y="164" text-anchor="middle">in: CABLE Output</text>
+<rect class="box main" x="460" y="88" width="118" height="56" rx="8"/><text class="name" x="519.0" y="112" text-anchor="middle">Icecast</text><text class="quiet" x="519.0" y="128" text-anchor="middle">stream server</text>
+<text class="quiet" x="519" y="164" text-anchor="middle">port 8000, /listen.mp3</text>
+<rect class="box" x="622" y="88" width="114" height="56" rx="8"/><text class="name" x="679.0" y="112" text-anchor="middle">Listeners</text><text class="quiet" x="679.0" y="128" text-anchor="middle">browser or VLC</text>
+</svg>
+<figcaption>Signal chain: four programs on one PC, then listeners.</figcaption>
+</figure>
+
+<p>Audio moves left to right. Icecast is the only part listeners touch; the three programs before it exist to get Rekordbox's sound into it.</p>
+<h2 id="what-you-need">What you need</h2>
+<p>You need one Windows 10 or 11 PC, four programs, and access to your router if people outside your home will listen. Icecast, BUTT and VB-CABLE are free (VB-CABLE is donationware); Rekordbox is a free download with paid plans.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Its job</th>
+<th>Get it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rekordbox 7</td>
+<td>Plays and mixes the music</td>
+<td><a href="https://rekordbox.com/en/download/">rekordbox.com/en/download</a></td>
+</tr>
+<tr>
+<td>VB-CABLE</td>
+<td>Virtual audio cable that carries Rekordbox's master output to the encoder</td>
+<td><a href="https://vb-audio.com/Cable/">vb-audio.com/Cable</a></td>
+</tr>
+<tr>
+<td>BUTT 1.47.0</td>
+<td>Encoder that turns that audio into MP3 and sends it to Icecast</td>
+<td><a href="https://danielnoethen.de/butt/">danielnoethen.de/butt</a></td>
+</tr>
+<tr>
+<td>Icecast 2.5.0</td>
+<td>Server that listeners connect to</td>
+<td><a href="https://icecast.org/download/">icecast.org/download</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Rekordbox cannot send audio to Icecast by itself, which is why the cable and the encoder sit in between. A DJ controller is optional but makes monitoring easier (see the Rekordbox section).</p>
+<h2 id="install-and-configure-icecast">Install and configure Icecast</h2>
+<p>Icecast is installed once and then needs a few edits to one file, <code>icecast.xml</code>: your own passwords, the port and the listener limit.</p>
+<ol>
+<li>Download the Windows installer from <a href="https://icecast.org/download/">icecast.org/download</a> and run it. Note the install folder. On Figment's PC it is <code>C:\Program Files (x86)\Icecast</code> (version 2.4.4); the newer 64-bit installer may choose <code>C:\Program Files\Icecast</code>.</li>
+<li>Open Notepad with right-click &gt; <strong>Run as administrator</strong>, then open <code>icecast.xml</code> from the install folder. Without administrator rights Windows will not let you save into Program Files.</li>
+<li>Change the settings in the table below and save the file.</li>
+<li>Start the server by double-clicking <code>icecast.bat</code> in the install folder. A console window opens; leave it open (minimized is fine) for as long as you stream. If your version has no <code>icecast.bat</code>, open a Command Prompt in the install folder and run <code>bin\icecast.exe -c icecast.xml</code>.</li>
+<li>Check it: open <code>http://localhost:8000</code> in a browser. You should see the Icecast status page. The admin pages are at <code>http://localhost:8000/admin/</code> and ask for the admin user and password you set.</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting in icecast.xml</th>
+<th>Set it to</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;source-password&gt;</code></td>
+<td>A password you invent</td>
+<td>BUTT uses it to connect. The file ships with <code>hackme</code>; never keep it.</td>
+</tr>
+<tr>
+<td><code>&lt;relay-password&gt;</code> and <code>&lt;admin-password&gt;</code></td>
+<td>Two more passwords you invent</td>
+<td>Same reason: the shipped defaults are public knowledge.</td>
+</tr>
+<tr>
+<td><code>&lt;admin-user&gt;</code></td>
+<td>Any name you like</td>
+<td>Login name for the admin pages.</td>
+</tr>
+<tr>
+<td><code>&lt;port&gt;</code> inside <code>&lt;listen-socket&gt;</code></td>
+<td><code>8000</code></td>
+<td>The default. If another program already uses 8000, pick a free one such as <code>8181</code> and use it everywhere this guide says 8000.</td>
+</tr>
+<tr>
+<td><code>&lt;clients&gt;</code> inside <code>&lt;limits&gt;</code></td>
+<td><code>50</code></td>
+<td>Maximum simultaneous listeners. Figment's server uses 50; the shipped default is 100.</td>
+</tr>
+<tr>
+<td><code>&lt;hostname&gt;</code></td>
+<td>Your public IP address or domain name</td>
+<td>Icecast uses it when it builds listen links. <code>localhost</code> is fine while testing.</td>
+</tr>
+<tr>
+<td><code>&lt;location&gt;</code> and <code>&lt;admin&gt;</code></td>
+<td>Your area and a contact email</td>
+<td>Shown on the status page.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Leave everything else alone, including the <code>&lt;sources&gt;</code> limit of 2. Do not add a <code>&lt;bind-address&gt;</code> of <code>127.0.0.1</code> to the listen socket you want friends to reach: that makes the port answer only on your own PC.</p>
+<p>After any later edit to <code>icecast.xml</code>, close the console window and start <code>icecast.bat</code> again.</p>
+<h2 id="get-rekordbox-audio-into-the-stream">Get Rekordbox audio into the stream</h2>
+<p>Rekordbox plays into the virtual cable, and BUTT picks the audio up at the cable's other end and sends it to Icecast.</p>
+<h3 id="1-install-vb-cable">1. Install VB-CABLE</h3>
+<ol>
+<li>Download the driver pack from <a href="https://vb-audio.com/Cable/">vb-audio.com/Cable</a> and extract the whole zip.</li>
+<li>Right-click the setup program (<code>VBCABLE_Setup_x64.exe</code>) and choose <strong>Run as administrator</strong>.</li>
+<li>Restart the PC.</li>
+</ol>
+<p>Windows now has two new devices: <strong>CABLE Input</strong> (a playback device) and <strong>CABLE Output</strong> (a recording device). Whatever plays into CABLE Input comes out of CABLE Output.</p>
+<h3 id="2-point-rekordbox-at-the-cable">2. Point Rekordbox at the cable</h3>
+<p>Open <strong>Preferences &gt; Audio</strong> in Rekordbox and follow the row that matches your setup.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Your setup</th>
+<th>What to set</th>
+<th>How you hear yourself</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DJ controller connected</td>
+<td>Pick the controller as the audio device. Tick <strong>Output audio from the computer's built-in speakers and your DJ equipment (PC MASTER OUT)</strong>. In the output device list choose the entry that pairs your controller with CABLE Input.</td>
+<td>Through the controller's speaker and headphone outputs, as usual.</td>
+</tr>
+<tr>
+<td>Laptop only, no controller</td>
+<td>Pick <strong>CABLE Input (VB-Audio Virtual Cable)</strong> as the audio device.</td>
+<td>In Windows Sound settings open <strong>Recording &gt; CABLE Output &gt; Properties &gt; Listen</strong>, tick <strong>Listen to this device</strong>, and choose your speakers or headphones.</td>
+</tr>
+</tbody>
+</table></div>
+<p>AlphaTheta documents the PC MASTER OUT method for the DDJ-FLX4 and says streaming is not guaranteed on every system, so test before a real set (<a href="https://rekordbox.com/en/support/faq/operation-hints-6">Rekordbox FAQ</a>, <a href="https://wearecrossfader.co.uk/blog/stream-from-rekordbox-with-no-soundcard/">Crossfader walkthrough</a>).</p>
+<h3 id="3-set-up-butt">3. Set up BUTT</h3>
+<p>Install BUTT, open <strong>Settings</strong>, and under <strong>Main &gt; Server</strong> click <strong>ADD</strong>. Fill in the server like this, then save.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>BUTT field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name</td>
+<td>Anything, for example <code>My Icecast</code></td>
+</tr>
+<tr>
+<td>Type</td>
+<td>Icecast</td>
+</tr>
+<tr>
+<td>Address</td>
+<td><code>127.0.0.1</code> (BUTT and Icecast run on the same PC)</td>
+</tr>
+<tr>
+<td>Port</td>
+<td><code>8000</code></td>
+</tr>
+<tr>
+<td>Password</td>
+<td>Your <code>&lt;source-password&gt;</code></td>
+</tr>
+<tr>
+<td>Icecast mountpoint</td>
+<td><code>listen.mp3</code></td>
+</tr>
+<tr>
+<td>Icecast user</td>
+<td><code>source</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Then open the <strong>Audio</strong> tab:</p>
+<ul>
+<li><strong>Audio device:</strong> CABLE Output (VB-Audio Virtual Cable), with left and right mapped to channels 1 and 2.</li>
+<li><strong>Codec:</strong> MP3. It plays in browsers, VLC and apps that only accept MP3 stream links, such as Second Life.</li>
+<li><strong>Bitrate:</strong> 192 kbps is a good start; drop to 128 kbps if your upload is slow.</li>
+</ul>
+<h2 id="go-live-and-share-the-listener-link">Go live and share the listener link</h2>
+<p>Start the three programs in this order every time, test the stream on your own PC, then hand out the link.</p>
+<ol>
+<li>Start Icecast with <code>icecast.bat</code> and leave its window open.</li>
+<li>Open Rekordbox and play a track.</li>
+<li>In BUTT, check that the level meter moves, then click the <strong>play</strong> button. BUTT shows that it is connected and starts counting stream time.</li>
+<li>Test on the same PC: open <code>http://localhost:8000/listen.mp3</code> in a browser or in VLC (<strong>Media &gt; Open Network Stream</strong>). Expect a delay of several seconds behind Rekordbox; that is normal for Icecast.</li>
+<li>To stop, click BUTT's stop button, then close the Icecast window.</li>
+</ol>
+<p>Which link you share depends on where the listener is.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Listener is</th>
+<th>Link to share</th>
+<th>Extra setup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>On your PC</td>
+<td><code>http://localhost:8000/listen.mp3</code></td>
+<td>None</td>
+</tr>
+<tr>
+<td>On your home network</td>
+<td><code>http://YOUR-LOCAL-IP:8000/listen.mp3</code></td>
+<td>Allow Icecast through Windows Firewall when Windows asks. Find the local IP with <code>ipconfig</code> in a Command Prompt.</td>
+</tr>
+<tr>
+<td>Anywhere on the internet</td>
+<td><code>http://YOUR-PUBLIC-IP:8000/listen.mp3</code></td>
+<td>In your router, forward TCP port 8000 to your PC's local IP. Find the public IP by searching "what is my IP".</td>
+</tr>
+</tbody>
+</table></div>
+<p>Test the internet link from a phone on mobile data, not on your own Wi-Fi. A home public IP can change, so re-check it before each set or use a free dynamic DNS name.</p>
+<p>Budget your upload speed: each listener uses the stream bitrate, so 50 listeners at 192 kbps need about 9.6 Mbps of upload.</p>
+<h2 id="plan-the-first-set">Plan the first set</h2>
+<p>Figment plans a two-hour set as 30 to 40 tracks in four blocks, written out as a plain text set list with key and BPM beside each track.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Minutes</th>
+<th>What goes here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Warm-up</td>
+<td>0 to 20</td>
+<td>Smoother or slower tracks that ease listeners in</td>
+</tr>
+<tr>
+<td>Main section</td>
+<td>20 to 90</td>
+<td>Energy rises gradually: more upbeat tracks, bigger drops, recognizable hits</td>
+</tr>
+<tr>
+<td>Peak</td>
+<td>90 to 110</td>
+<td>The highest-energy tracks of the night</td>
+</tr>
+<tr>
+<td>Cool-down</td>
+<td>110 to 120</td>
+<td>Softer tracks that bring the mood back down</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Collect a few more tracks than you need so you have options on the night.</li>
+<li>Order neighbours by compatible key and similar BPM, raising BPM gradually.</li>
+<li>During a transition, cut the bass on the outgoing track as the next bassline comes in.</li>
+<li>Run every transition once before going live and note the tricky ones.</li>
+</ul>
+<p>Figment's saved playlists are VirtualDJ files (<code>.vdjfolder</code> and VirtualDJ-style <code>.m3u</code>) that point at folders on Figment's drives or at SoundCloud track IDs, so they will not load on another PC. Ask for the text set lists instead and build the playlist in Rekordbox from your own copies. Figment's tracks are mostly <code>.ogg</code>; confirm Rekordbox loads that format before relying on it, and convert to MP3 or FLAC if it does not.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p>Most problems are a wrong port, a wrong password or audio going to the wrong device. Icecast writes its errors to <code>log\error.log</code> in the install folder.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows will not save <code>icecast.xml</code></td>
+<td>Notepad is not running as administrator</td>
+<td>Reopen Notepad with <strong>Run as administrator</strong> and save again</td>
+</tr>
+<tr>
+<td>BUTT will not connect</td>
+<td>Icecast is not running, or the port or source password differs from <code>icecast.xml</code></td>
+<td>Start <code>icecast.bat</code>, then compare BUTT's port and password with the file</td>
+</tr>
+<tr>
+<td>BUTT connects but the meter is flat</td>
+<td>Rekordbox is not playing into CABLE Input, or BUTT is not listening to CABLE Output</td>
+<td>Recheck Rekordbox <strong>Preferences &gt; Audio</strong> and BUTT's <strong>Audio</strong> tab</td>
+</tr>
+<tr>
+<td>You cannot hear your own mix</td>
+<td>Audio goes only to the cable</td>
+<td>Turn on PC MASTER OUT with a controller, or <strong>Listen to this device</strong> without one</td>
+</tr>
+<tr>
+<td>It plays on <code>localhost</code> but friends cannot connect</td>
+<td>Port not forwarded, firewall blocking, or a <code>&lt;bind-address&gt;</code> of <code>127.0.0.1</code> on that port</td>
+<td>Forward the port, allow Icecast in Windows Firewall, remove the bind address, restart Icecast</td>
+</tr>
+<tr>
+<td>The link worked last week and not today</td>
+<td>Your public IP changed</td>
+<td>Look it up again or set up dynamic DNS</td>
+</tr>
+<tr>
+<td>Listeners hear dropouts</td>
+<td>Listeners times bitrate exceeds your upload speed</td>
+<td>Lower BUTT's bitrate to 128 kbps or lower <code>&lt;clients&gt;</code></td>
+</tr>
+<tr>
+<td>Edits to <code>icecast.xml</code> seem ignored</td>
+<td>Icecast reads the file only at start</td>
+<td>Close the console window and run <code>icecast.bat</code> again</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://icecast.org/download/">Icecast download page</a></li>
+<li><a href="https://icecast.org/docs/icecast-trunk/basic_setup/">Icecast basic setup</a></li>
+<li><a href="https://icecast.org/docs/icecast-trunk/config_file/">Icecast config file reference</a></li>
+<li><a href="https://icecast.org/docs/icecast-trunk/win32/">Icecast on Windows</a></li>
+<li><a href="https://danielnoethen.de/butt/">BUTT home page</a> and <a href="https://danielnoethen.de/butt/manual.html">BUTT manual</a></li>
+<li><a href="https://vb-audio.com/Cable/">VB-CABLE</a></li>
+<li><a href="https://rekordbox.com/en/download/">Rekordbox download</a> and <a href="https://rekordbox.com/en/support/faq/operation-hints-6">Rekordbox FAQ</a></li>
+<li><a href="https://wearecrossfader.co.uk/blog/stream-from-rekordbox-with-no-soundcard/">Crossfader: stream from Rekordbox with no soundcard</a></li>
+<li>Figment's own files: the Icecast 2.4.4 install folder and the set lists in the Music stuff folder</li>
+</ul>
+<footer>Written for a Windows PC. Software versions and links were checked on October 5, 2026.</footer>
+</main>
+</body>
+</html>
